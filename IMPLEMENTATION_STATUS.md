@@ -1,8 +1,16 @@
 # AttendX PRO — Implementation Status
 
-Date: 2026-11-21. This file is intentionally honest: no feature is marked tested unless a test was actually executed.
+Date: 2026-12-07. This file is intentionally honest: no feature is marked tested unless a test was actually executed.
 
-## Latest change — school-based accounts + name-only login (browser-verified)
+## Latest change — explicit location-permission prompts (2026-12-07)
+- **Problem:** when a user had not granted location, the app silently swallowed the `PERMISSION_DENIED` error and never told the user to allow location. Students could not check in and lecturers could not capture the classroom position.
+- **Student check-in:** a new `startGeoCheck()` checks the browser permission state before watching the GPS. It shows a clear “Allow location to check in” button when the browser will still prompt, and a “Location is blocked” panel with step-by-step settings instructions when permission is permanently denied. The denial path in `checkStudentGeo()` now renders the same guidance with a retry button instead of returning silently.
+- **Lecturer session geo:** `_requestGeo()` no longer suppresses permission errors. `autoRequestTeacherGeo()` and `captureTeacherLocation()` now display “Location is blocked — allow location” in the `geoStatus` panel and the alert area.
+- **Pre-class presence:** `capturePreClassGeo()` shows the same permission guidance.
+- English and French strings added: `geo_allow_title`, `geo_allow_msg`, `geo_allow_btn`, `geo_permission_title`, `geo_permission_help`.
+- All 7 inline script blocks pass `node --check` (no syntax errors). Live browser verification is pending deployment.
+
+## Previous change — school-based accounts + name-only login (browser-verified)
 - Registration now asks for **full name, WhatsApp number, school/university, and series/faculty**.
 - A directory of 12 Cameroon universities is built in (`AX_SCHOOLS`). Choosing a school populates the series list — the school determines the available series.
 - The chosen school is saved on the admin account and written to `localStorage.ax_school` at registration and at every login. It is the **default school name in all PDF filenames and PDF footers**; verified example: `2026-11-21_University-of-Yaound-I_Level-2_Anatomy_Attendance.pdf`.

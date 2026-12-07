@@ -6183,12 +6183,27 @@ function autoRequestTeacherGeo() {
     const box = document.getElementById('geoStatus');
     if (box) {
       box.style.display='block';
+      box.style.background='var(--green2)';
+      box.style.border='1px solid rgba(79,255,160,0.2)';
+      box.style.color='var(--green)';
       box.textContent=`📍 Location captured (±${acc}m accuracy) — Lat: ${S.teacherLat.toFixed(5)}, Lng: ${S.teacherLng.toFixed(5)}`;
     }
     showAlert('geoAlert','ok',`✓ Location captured (±${acc}m). Geo-fence ready.`);
   }, err => {
-    const msgs = {1:'',2:'Position unavailable — try again.',3:'Timed out — retrying with lower accuracy…'};
-    if(err.code !== 1) console.warn('[GEO]', msgs[err.code]||err.message);
+    const box = document.getElementById('geoStatus');
+    if(err.code === 1){
+      if(box){
+        box.style.display='block';
+        box.style.background='var(--gold2)';
+        box.style.border='1px solid rgba(245,158,11,0.35)';
+        box.style.color='var(--gold)';
+        box.innerHTML=`📍 <strong>${t('geo_permission_title')}</strong><br/>${t('geo_denied')}<div style="font-size:11px;opacity:0.85;margin-top:6px;">${t('geo_permission_help')}</div>`;
+      }
+      showAlert('geoAlert','err','📍 '+t('geo_denied'));
+      return;
+    }
+    const msgs = {2:'Position unavailable — try again.',3:'Timed out — retrying with lower accuracy…'};
+    console.warn('[GEO]', msgs[err.code]||err.message);
   });
 }
 
@@ -6201,13 +6216,28 @@ function captureTeacherLocation() {
       S.teacherLat = pos.coords.latitude;
       S.teacherLng = pos.coords.longitude;
       const acc = Math.round(pos.coords.accuracy);
-      document.getElementById('geoStatus').style.display = 'block';
-      document.getElementById('geoStatus').textContent =
+      const box = document.getElementById('geoStatus');
+      box.style.display = 'block';
+      box.style.background = 'var(--green2)';
+      box.style.border = '1px solid rgba(79,255,160,0.2)';
+      box.style.color = 'var(--green)';
+      box.textContent =
         `📍 Location captured (±${acc}m) — Lat: ${S.teacherLat.toFixed(5)}, Lng: ${S.teacherLng.toFixed(5)}`;
       showAlert('geoAlert','ok',`✓ Location captured (±${acc}m accuracy)`);
     },
     err => {
-      if(err.code === 1) return; // Permission denied — suppress silently
+      if(err.code === 1){
+        const box = document.getElementById('geoStatus');
+        if(box){
+          box.style.display='block';
+          box.style.background='var(--gold2)';
+          box.style.border='1px solid rgba(245,158,11,0.35)';
+          box.style.color='var(--gold)';
+          box.innerHTML=`📍 <strong>${t('geo_permission_title')}</strong><br/>${t('geo_denied')}<div style="font-size:11px;opacity:0.85;margin-top:6px;">${t('geo_permission_help')}</div>`;
+        }
+        showAlert('geoAlert','err','📍 '+t('geo_denied'));
+        return;
+      }
       const msgs = {2:'Position unavailable — try again.',3:'Timed out — move to open area and retry.'};
       showAlert('geoAlert','err','❌ '+(msgs[err.code]||err.message));
     }
@@ -6683,7 +6713,7 @@ function loadStudentPage(sid){
         s.geoLat!=null?`<span class="sb-tag" style="background:rgba(79,255,160,0.1);color:var(--green);border:1px solid rgba(79,255,160,0.2)">📍 Geo-fenced ±${s.geoRadius}m</span>`:''
       ].join('');
       if(Date.now()>s.expiry){showExpired();return;}
-      if(s.geoLat!=null) checkStudentGeo(s);
+      if(s.geoLat!=null) startGeoCheck(s);
       startTimer(s.expiry,s.start,s.expiry-s.start);
     });
   }).catch(e=>{
@@ -6891,6 +6921,48 @@ function renderFraudFlags(sid){
     </div>`).join('');
 }
 
+/* Show a clear "allow location" prompt before watching the GPS.
+   A previously denied site never re-prompts on its own, and some mobile
+   browsers only show the prompt after a user gesture — so we explain it. */
+function startGeoCheck(s){
+  if(!s) return;
+  const box = document.getElementById('stuGeoStatus');
+  const btn = document.getElementById('stuSubmitBtn');
+  function lockBtn(waiting){ if(!btn) return; btn.disabled=waiting; btn.style.opacity=waiting?'0.5':'1'; btn.style.cursor=waiting?'not-allowed':'pointer'; }
+  function showPrompt(kind){
+    S.geoBlocked = true;
+    lockBtn(true);
+    if(!box) return;
+    const denied = kind === 'denied';
+    box.style.display='block';
+    box.style.background = denied ? 'var(--gold2)' : 'var(--blue3)';
+    box.style.border = denied ? '1px solid rgba(245,158,11,0.35)' : '1px solid rgba(79,158,255,0.25)';
+    box.style.color = denied ? 'var(--gold)' : 'var(--blue)';
+    const title = denied ? t('geo_permission_title') : t('geo_allow_title');
+    const body  = denied ? t('geo_denied') : t('geo_allow_msg');
+    const help  = denied ? `<div style="font-size:11px;opacity:0.85;margin-top:6px;line-height:1.5;">${t('geo_permission_help')}</div>` : '';
+    const label = denied ? `🔄 ${t('geo_retry')}` : `📍 ${t('geo_allow_btn')}`;
+    box.innerHTML = `📍 <strong>${title}</strong><br/><span style="font-size:12px;">${body}</span>${help}`+
+      `<button onclick="checkStudentGeo(S.currentSession)" style="margin-top:10px;padding:9px 16px;background:${denied?'var(--gold)':'var(--blue)'};color:${denied?'#111':'#fff'};border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;">${label}</button>`;
+  }
+  if(!navigator.geolocation){
+    S.geoBlocked = true; lockBtn(true);
+    if(box){ box.style.display='block'; box.style.background='var(--red2)'; box.style.border='1px solid rgba(255,107,107,0.2)'; box.style.color='var(--red)'; box.innerHTML='❌ '+t('geo_no_support'); }
+    return;
+  }
+  if(navigator.permissions && navigator.permissions.query){
+    try {
+      navigator.permissions.query({name:'geolocation'}).then(p=>{
+        if(p.state === 'granted') checkStudentGeo(s);
+        else if(p.state === 'denied') showPrompt('denied');
+        else showPrompt('prompt');
+      }).catch(()=>checkStudentGeo(s));
+    } catch(e){ checkStudentGeo(s); }
+  } else {
+    checkStudentGeo(s);
+  }
+}
+
 function checkStudentGeo(s) {
   const box = document.getElementById('stuGeoStatus');
   const btn = document.getElementById('stuSubmitBtn');
@@ -6996,9 +7068,16 @@ function checkStudentGeo(s) {
       navigator.geolocation.clearWatch(watchId);
       S.geoBlocked = true;
       setBtnState(false);
-      if(err.code === 1){ return; } // Permission denied — suppress silently
+      if(err.code === 1){
+        // Permission denied — explain clearly how to allow location.
+        setBox('var(--gold2)','1px solid rgba(245,158,11,0.35)','var(--gold)',
+          `📍 <strong>${t('geo_permission_title')}</strong><br/>`+
+          `<span style="font-size:12px;">${t('geo_denied')}</span>`+
+          `<div style="font-size:11px;opacity:0.85;margin-top:6px;line-height:1.5;">${t('geo_permission_help')}</div>`+
+          `<button onclick="checkStudentGeo(S.currentSession)" style="margin-top:10px;padding:9px 16px;background:var(--gold);color:#111;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;">🔄 ${t('geo_retry')}</button>`);
+        return;
+      }
       const msgs = {
-        1: t('geo_denied'),
         2: t('geo_unavailable'),
         3: t('geo_timeout')
       };
@@ -8441,7 +8520,12 @@ const TRANSLATIONS = {
     geo_poor:'Poor signal — please wait',
     geo_failed:'Could not get your location. Make sure GPS is on and stand in open area.',
     geo_retry:'🔄 Retry Location',
-    geo_denied:'Location access denied. Go to browser Settings → allow location → reload.',
+    geo_allow_title:'Allow location to check in',
+    geo_allow_msg:'Your browser needs permission to use your GPS. Tap the button below and choose “Allow” when asked.',
+    geo_allow_btn:'Allow Location',
+    geo_permission_title:'Location is blocked',
+    geo_permission_help:'Open your browser settings for this site, set Location to “Allow”, then reload the page.',
+    geo_denied:'Location access is denied. You must allow location to mark attendance.',
     geo_unavailable:'Could not get your position. Move to open area and ensure GPS is on.',
     geo_timeout:'Location timed out. Move to open area and reload.',
     geo_error:'Location error.',
@@ -8702,7 +8786,12 @@ const TRANSLATIONS = {
     geo_poor:'Signal faible — veuillez patienter',
     geo_failed:'Impossible d\'obtenir votre position. Activez le GPS et placez-vous en espace ouvert.',
     geo_retry:'🔄 Relancer la Localisation',
-    geo_denied:'Accès à la localisation refusé. Allez dans les Paramètres → autoriser la localisation → rechargez.',
+    geo_allow_title:'Autoriser la localisation pour émarger',
+    geo_allow_msg:'Votre navigateur doit avoir la permission d’utiliser votre GPS. Appuyez sur le bouton ci-dessous et choisissez « Autoriser ».',
+    geo_allow_btn:'Autoriser la Localisation',
+    geo_permission_title:'La localisation est bloquée',
+    geo_permission_help:'Ouvrez les paramètres de votre navigateur pour ce site, réglez Localisation sur « Autoriser », puis rechargez la page.',
+    geo_denied:'L’accès à la localisation est refusé. Vous devez l’autoriser pour émarger.',
     geo_unavailable:'Position indisponible. Déplacez-vous en espace ouvert.',
     geo_timeout:'Délai dépassé. Déplacez-vous en espace ouvert et rechargez.',
     geo_error:'Erreur de localisation.',
@@ -11697,6 +11786,15 @@ function capturePreClassGeo(){
     }
     showAlert('preClassAlert','ok','✓ Location captured');
   }, err=>{
+    if(err.code === 1){
+      const geoEl = document.getElementById('preClassGeoStatus');
+      if(geoEl){
+        geoEl.innerHTML=`📍 <strong>${t('geo_permission_title')}</strong><br/>${t('geo_denied')}`;
+        geoEl.style.color='var(--gold)';
+      }
+      showAlert('preClassAlert','err','📍 '+t('geo_denied')+' '+t('geo_permission_help'));
+      return;
+    }
     showAlert('preClassAlert','err','Location error: '+(err.message||'denied'));
   });
 }
@@ -11713,7 +11811,7 @@ function _requestGeo(onSuccess, onError){
   navigator.geolocation.getCurrentPosition(
     pos=>{ S.geoAccuracy = pos.coords.accuracy; onSuccess(pos); },
     err=>{
-      if(err.code===1){ return; } // Permission denied — suppress silently
+      if(err.code===1){ if(onError) onError(err); return; } // Permission denied — report it
       // On timeout or unavailable, retry with lower accuracy
       if(err.code===3||err.code===2){
         navigator.geolocation.getCurrentPosition(
