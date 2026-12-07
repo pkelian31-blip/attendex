@@ -6941,7 +6941,7 @@ function startGeoCheck(s){
     const title = denied ? t('geo_permission_title') : t('geo_allow_title');
     const body  = denied ? t('geo_denied') : t('geo_allow_msg');
     const help  = denied ? `<div style="font-size:11px;opacity:0.85;margin-top:6px;line-height:1.5;">${t('geo_permission_help')}</div>` : '';
-    const label = denied ? `🔄 ${t('geo_retry')}` : `📍 ${t('geo_allow_btn')}`;
+    const label = denied ? `${t('geo_retry')}` : `📍 ${t('geo_allow_btn')}`;
     box.innerHTML = `📍 <strong>${title}</strong><br/><span style="font-size:12px;">${body}</span>${help}`+
       `<button onclick="checkStudentGeo(S.currentSession)" style="margin-top:10px;padding:9px 16px;background:${denied?'var(--gold)':'var(--blue)'};color:${denied?'#111':'#fff'};border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;">${label}</button>`;
   }
@@ -7027,7 +7027,7 @@ function checkStudentGeo(s) {
       setBtnState(false);
       setBox('var(--red2)','1px solid rgba(255,107,107,0.2)','var(--red)',
         '❌ '+t('geo_failed')+
-        `<br/><button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--red2);border:1px solid rgba(239,68,68,0.3);color:var(--red);border-radius:6px;cursor:pointer;font-size:12px;">🔄 ${t('geo_retry')}</button>`);
+        `<br/><button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--red2);border:1px solid rgba(239,68,68,0.3);color:var(--red);border-radius:6px;cursor:pointer;font-size:12px;">${t('geo_retry')}</button>`);
       return;
     }
     processReadings();
@@ -7074,7 +7074,7 @@ function checkStudentGeo(s) {
           `📍 <strong>${t('geo_permission_title')}</strong><br/>`+
           `<span style="font-size:12px;">${t('geo_denied')}</span>`+
           `<div style="font-size:11px;opacity:0.85;margin-top:6px;line-height:1.5;">${t('geo_permission_help')}</div>`+
-          `<button onclick="checkStudentGeo(S.currentSession)" style="margin-top:10px;padding:9px 16px;background:var(--gold);color:#111;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;">🔄 ${t('geo_retry')}</button>`);
+          `<button onclick="checkStudentGeo(S.currentSession)" style="margin-top:10px;padding:9px 16px;background:var(--gold);color:#111;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;">${t('geo_retry')}</button>`);
         return;
       }
       const msgs = {
@@ -7083,7 +7083,7 @@ function checkStudentGeo(s) {
       };
       setBox('var(--red2)','1px solid rgba(255,107,107,0.2)','var(--red)',
         '❌ '+(msgs[err.code]||t('geo_error'))+
-        `<br/><button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--red2);border:1px solid rgba(239,68,68,0.3);color:var(--red);border-radius:6px;cursor:pointer;font-size:12px;">🔄 ${t('geo_retry')}</button>`);
+        `<br/><button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--red2);border:1px solid rgba(239,68,68,0.3);color:var(--red);border-radius:6px;cursor:pointer;font-size:12px;">${t('geo_retry')}</button>`);
     },
     { enableHighAccuracy: true, timeout: 60000, maximumAge: 0 }
   );
@@ -7105,7 +7105,7 @@ function checkStudentGeo(s) {
       setBtnState(false);
       setBox('var(--gold2)','1px solid rgba(245,158,11,0.2)','var(--gold)',
         `⚠️ ${t('geo_low_accuracy')} (±${acc}m). ${t('geo_go_outside')}<br/>
-         <button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--gold2);border:1px solid rgba(245,158,11,0.3);color:var(--gold);border-radius:6px;cursor:pointer;font-size:12px;">🔄 ${t('geo_retry')}</button>`);
+         <button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--gold2);border:1px solid rgba(245,158,11,0.3);color:var(--gold);border-radius:6px;cursor:pointer;font-size:12px;">${t('geo_retry')}</button>`);
       return;
     }
 
@@ -7121,7 +7121,7 @@ function checkStudentGeo(s) {
       setBox('var(--red2)','1px solid rgba(239,68,68,0.2)','var(--red)',
         `❌ <strong>${t('geo_too_far')}</strong> — ${dist}m (${t('geo_limit')}: ${s.geoRadius}m)<br/>
          <span style="font-size:10px;opacity:0.8;">${coordInfo}</span><br/>
-         <button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--red2);border:1px solid rgba(239,68,68,0.3);color:var(--red);border-radius:6px;cursor:pointer;font-size:12px;">🔄 ${t('geo_retry')}</button>`);
+         <button onclick="checkStudentGeo(S.currentSession)" style="margin-top:8px;padding:6px 14px;background:var(--red2);border:1px solid rgba(239,68,68,0.3);color:var(--red);border-radius:6px;cursor:pointer;font-size:12px;">${t('geo_retry')}</button>`);
     }
   }
 }
